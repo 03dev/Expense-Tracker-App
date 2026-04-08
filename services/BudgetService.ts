@@ -1,0 +1,64 @@
+// ─── services/budgetService.ts ────────────────────────────────────────────────
+//
+// Backend returns: { success, message, data: { budgets: [...], total: N } }
+// So correct path is: res.data.data.budgets
+// ──────────────────────────────────────────────────────────────────────────────
+
+import { Budget } from "../types";
+import api from "./api";
+
+export interface BudgetQuery {
+  month?: number;
+  year?:  number;
+}
+
+export interface CreateBudgetPayload {
+  amount:     number;
+  categoryId: string;
+  month:      number;
+  year:       number;
+}
+
+export interface UpdateBudgetPayload {
+  amount?: number;
+}
+
+// ─── GET /budgets ─────────────────────────────────────────────────────────────
+export const fetchBudgets = async (query?: BudgetQuery): Promise<Budget[]> => {
+  const now = new Date();
+  const params: BudgetQuery = {
+    month: query?.month ?? now.getMonth() + 1,
+    year:  query?.year  ?? now.getFullYear(),
+  };
+  const res = await api.get("/budgets", { params });
+  // ✅ Backend returns { data: { budgets: [...], total: N } }
+  return res.data.data.budgets;
+};
+
+// ─── POST /budgets ────────────────────────────────────────────────────────────
+export const createBudget = async (
+  payload: CreateBudgetPayload
+): Promise<Budget> => {
+  const res = await api.post("/budgets", payload);
+  return res.data.data;
+};
+
+// ─── GET /budgets/:id ─────────────────────────────────────────────────────────
+export const fetchBudgetById = async (id: string): Promise<Budget> => {
+  const res = await api.get(`/budgets/${id}`);
+  return res.data.data;
+};
+
+// ─── PATCH /budgets/:id ───────────────────────────────────────────────────────
+export const updateBudget = async (
+  id:      string,
+  payload: UpdateBudgetPayload
+): Promise<Budget> => {
+  const res = await api.patch(`/budgets/${id}`, payload);
+  return res.data.data;
+};
+
+// ─── DELETE /budgets/:id ──────────────────────────────────────────────────────
+export const deleteBudget = async (id: string): Promise<void> => {
+  await api.delete(`/budgets/${id}`);
+};
