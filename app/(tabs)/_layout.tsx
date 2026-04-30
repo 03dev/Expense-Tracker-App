@@ -7,17 +7,10 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { Dimensions, Platform, StyleSheet, View } from "react-native";
-
-// ─── Screen dimensions (used for responsive sizing) ───────────────────────────
-const SCREEN_W = Dimensions.get("window").width;
-
-// ─── Responsive scale helper ──────────────────────────────────────────────────
-// Base design width = 390 (iPhone 14). Scale down proportionally for SE (375).
-const scale = (size: number) => Math.round((SCREEN_W / 390) * size);
+import { Platform, StyleSheet, View } from "react-native";
+import { scale } from "@/constants/Theme";
 
 // ─── Tab bar measurements (all derived from screen width) ─────────────────────
-const TAB_BAR_HORIZONTAL_MARGIN = scale(16); // left & right margin from screen edge
 const TAB_BAR_HEIGHT = scale(60); // pill height
 const ICON_CIRCLE_SIZE = scale(42); // each icon circle diameter
 const ICON_SIZE = scale(22); // ionicon glyph size

@@ -1,77 +1,65 @@
+import { AuthProvider } from "@/hooks/AuthContext";
 import * as NavigationBar from "expo-navigation-bar";
 import { NavigationBarBehavior } from "expo-navigation-bar";
 import { Stack, useRouter, useSegments } from "expo-router";
-import * as SecureStore from "expo-secure-store";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { AppState, Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context"; // ✅ Added
 
-export default function RootLayout() {
-  const [isReady, setIsReady] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+// app/_layout.tsx
+
+import { useAuth } from "@/hooks/AuthContext";
+// ... other imports
+
+function RootLayoutNav() {
+  const { isAuthenticated, isLoading } = useAuth(); // Use the global state!
   const segments = useSegments();
   const router = useRouter();
   const appState = useRef(AppState.currentState);
 
-  // 1. Auth Check
-  useEffect(() => {
-    const checkAuth = async () => {
-      const token = await SecureStore.getItemAsync("accessToken");
-      setIsAuthenticated(!!token);
-      setIsReady(true);
-    };
-    checkAuth();
-  }, []);
-
-  // 2. Navigation Bar Management
+  // 1. Navigation Bar Management (Keep this here)
   useEffect(() => {
     const hideNavBar = async () => {
       if (Platform.OS === "android") {
         try {
           await NavigationBar.setVisibilityAsync("hidden");
-          await NavigationBar.setBehaviorAsync(
-            "sticky-immersive" as NavigationBarBehavior,
-          );
-        } catch (e) {
-          console.warn("NavigationBar error:", e);
-        }
+          await NavigationBar.setBehaviorAsync("sticky-immersive" as NavigationBarBehavior);
+        } catch (e) { console.warn(e); }
       }
     };
-
     hideNavBar();
-
-    const subscription = AppState.addEventListener("change", (nextAppState) => {
-      if (
-        appState.current.match(/inactive|background/) &&
-        nextAppState === "active"
-      ) {
-        hideNavBar();
-      }
-      appState.current = nextAppState;
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (appState.current.match(/inactive|background/) && next === "active") hideNavBar();
+      appState.current = next;
     });
-
     return () => subscription.remove();
   }, []);
 
-  // 3. Routing Logic
+  // 2. Routing Logic - NOW DRIVEN BY CONTEXT
   useEffect(() => {
-    if (!isReady) return;
+    if (isLoading) return; // Wait until AuthContext finished checking SecureStore
+
     const inAuthGroup = segments[0] === "(auth)";
+
     if (!isAuthenticated && !inAuthGroup) {
       router.replace("/(auth)/login");
     } else if (isAuthenticated && inAuthGroup) {
       router.replace("/(tabs)");
     }
-  }, [isAuthenticated, isReady, segments]);
+  }, [isAuthenticated, isLoading, segments]);
 
-  if (!isReady) return null;
+  if (isLoading) return null; // Show nothing or a splash screen while checking tokens
 
-  // ✅ SafeAreaProvider wraps everything so SafeAreaView works
-  // correctly on every screen — handles notch, Dynamic Island,
-  // camera cutout, and status bar on both iOS and Android
+  return <Stack screenOptions={{ headerShown: false }} />;
+}
+
+// THE WRAPPER
+export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <AuthProvider>
+        <RootLayoutNav />
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

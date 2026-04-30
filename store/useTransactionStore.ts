@@ -18,6 +18,7 @@ interface TransactionStore {
   // Actions
   setDashboard:    (data: DashboardData)  => void;
   setTransactions: (data: Transaction[]) => void;
+  appendTransactions: (data: Transaction[]) => void;
   clearAll:        () => void; // call on logout to wipe data
 }
 
@@ -29,5 +30,7 @@ export const useTransactionStore = create<TransactionStore>((set) => ({
   // Actions
   setDashboard:    (data) => set({ dashboard: data }),
   setTransactions: (data) => set({ transactions: data }),
+  appendTransactions: (data) =>
+    set((state) => ({ transactions: [...state.transactions, ...data] })),
   clearAll:        ()     => set({ dashboard: null, transactions: [] }),
 }));

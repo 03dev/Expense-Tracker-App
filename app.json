@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Expense-tracker-app",
-    "slug": "Expense-tracker-app",
+    "slug": "expense-tracker",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -46,6 +46,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "2a7f4ebb-155b-4dfe-b395-305773e80f39"
+      }
+    },
+    "owner": "kliptriks-organization"
   }
 }

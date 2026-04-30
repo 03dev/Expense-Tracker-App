@@ -1,5 +1,5 @@
 import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { COLORS } from "@/constants/Theme";
 
 interface CardProps {
   children: React.ReactNode;
@@ -12,10 +12,10 @@ export const Card = ({ children, style }: CardProps) => (
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.whiteCard,
+    backgroundColor: COLORS.white,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: Colors.muted,
+    borderColor: COLORS.textMuted,
   },
 });

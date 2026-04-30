@@ -1,7 +1,7 @@
 // ─── hooks/useCategories.ts ───────────────────────────────────────────────────
 
 import { useCallback, useEffect, useState } from "react";
-import { fetchCategories } from "../services/categoryService";
+import { fetchCategories } from "../services/CategoryService";
 import { Category } from "../types";
 
 export function useCategories() {

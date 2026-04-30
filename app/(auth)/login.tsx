@@ -1,44 +1,64 @@
+import { useAuth } from "@/hooks/AuthContext";
 import api from "@/services/api";
 import { useRouter } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import React, { useState } from "react";
-import { ScrollView } from "react-native";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
+  ActivityIndicator,
+  Keyboard, KeyboardAvoidingView,
+  Platform, ScrollView, StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
-  View,
-  Keyboard,
-  TouchableWithoutFeedback,
+  TouchableOpacity, TouchableWithoutFeedback, View
 } from "react-native";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const router = useRouter();
 
-  const handleLogin = async () => {
-    try {
-      const response = await api.post("/auth/login", { email, password });
-      // 1. Destructure your data
-      const { accessToken, refreshToken, user } = response.data;
+  const { login } = useAuth();
 
-      // 2. Wrap them in JSON.stringify() to ensure they are strings
-      await SecureStore.setItemAsync("accessToken", String(accessToken));
-      await SecureStore.setItemAsync("refreshToken", String(refreshToken));
+const handleLogin = async () => {
+  if (!email.trim() || !password) {
+    setError("Please enter email and password.");
+    return;
+  }
 
-      // If you are saving the user object, definitely stringify it
-      await SecureStore.setItemAsync("user", JSON.stringify(user));
+  setSubmitting(true);
+  setError("");
+  try {
+    const response = await api.post("/auth/login", {
+      email: email.trim(),
+      password,
+    });
+    const { accessToken, user } = response.data;
 
-      router.replace("/(tabs)");
-    } catch (error) {
-      console.error("Login failed", error);
-      // Add alert for user
+    // This updates the global state AND saves to SecureStore
+    await login(accessToken, user); 
+    
+    // The redirect will now be handled automatically by the Layout's useEffect!
+    // Or you can keep router.replace("/(tabs)") for extra speed.
+  } catch (err: any) {
+    const status = err?.response?.status;
+    const serverMessage =
+      err?.response?.data?.message ||
+      err?.response?.data?.error ||
+      "";
+    const normalized = String(serverMessage).toLowerCase();
+
+    if (status === 404 || normalized.includes("user") || normalized.includes("not found")) {
+      setError("User does not exist. Please sign up first.");
+    } else if (status === 401 || normalized.includes("password") || normalized.includes("invalid")) {
+      setError("Password is wrong. Please try again.");
+    } else {
+      setError("Login failed. Please try again.");
     }
-  };
+  } finally {
+    setSubmitting(false);
+  }
+};
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
@@ -62,7 +82,10 @@ export default function LoginScreen() {
                 placeholder="your@email.com"
                 placeholderTextColor="#999"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  if (error) setError("");
+                }}
                 autoCapitalize="none"
                 returnKeyType="done"
                 onSubmitEditing={Keyboard.dismiss}
@@ -77,18 +100,31 @@ export default function LoginScreen() {
                 placeholderTextColor="#999"
                 secureTextEntry
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  if (error) setError("");
+                }}
                 returnKeyType="done"
                 onSubmitEditing={Keyboard.dismiss}
               />
             </View>
 
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
             <TouchableOpacity>
               <Text style={styles.forgotText}>Forget password?</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.button} onPress={handleLogin}>
-              <Text style={styles.buttonText}>Sign In</Text>
+            <TouchableOpacity
+              style={[styles.button, submitting && { opacity: 0.7 }]}
+              onPress={handleLogin}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <ActivityIndicator color="#FFF" />
+              ) : (
+                <Text style={styles.buttonText}>Sign In</Text>
+              )}
             </TouchableOpacity>
 
             <View style={styles.footer}>
@@ -149,6 +185,14 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   buttonText: { color: "#FFF", fontWeight: "bold", fontSize: 18 },
+  errorText: {
+    width: "100%",
+    color: "#dc2626",
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: -8,
+    marginBottom: 8,
+  },
   footer: { flexDirection: "row", marginTop: 20 },
   footerText: { color: "#666", fontSize: 12 },
   signUpText: {

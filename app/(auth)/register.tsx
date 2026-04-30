@@ -1,43 +1,64 @@
+import { useAuth } from "@/hooks/AuthContext";
 import api from "@/services/api";
 import { useRouter } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import React, { useState } from "react";
-import { ScrollView } from "react-native";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
+  ActivityIndicator,
+  Keyboard, KeyboardAvoidingView,
+  Platform, ScrollView, StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
-  View,
-  Keyboard,
-  TouchableWithoutFeedback
+  TouchableOpacity, TouchableWithoutFeedback, View
 } from "react-native";
 
 export default function RegisterScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const router = useRouter();
 
+  const { login } = useAuth();
+
   const handleRegister = async () => {
+    if (!name.trim() || !email.trim() || !password) {
+      setError("Please fill all fields.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password length is too small. Use at least 6 characters.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
     try {
-      const response = await api.post("/auth/register", { name, email, password });
-      // 1. Destructure your data
-      const { accessToken, refreshToken, user } = response.data;
+      const response = await api.post("/auth/signup", {
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      });
+      const { accessToken, user } = response.data;
 
-      // 2. Wrap them in JSON.stringify() to ensure they are strings
-      await SecureStore.setItemAsync("accessToken", String(accessToken));
-      await SecureStore.setItemAsync("refreshToken", String(refreshToken));
+      await login(accessToken, user);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const serverMessage =
+        err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        "";
+      const normalized = String(serverMessage).toLowerCase();
 
-      // If you are saving the user object, definitely stringify it
-      await SecureStore.setItemAsync("user", JSON.stringify(user));
-
-      router.replace("/(tabs)");
-    } catch (error) {
-      console.error("Register failed", error);
-      // Add alert for user
+      if (status === 409 || normalized.includes("exist") || normalized.includes("already")) {
+        setError("User already exists. Please login.");
+      } else if (normalized.includes("password") && normalized.includes("short")) {
+        setError("Password length is too small. Use at least 6 characters.");
+      } else {
+        setError("Sign up failed. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -53,7 +74,7 @@ export default function RegisterScreen() {
         >
           <View style={styles.card}>
             <Text style={styles.title}>Welcome</Text>
-            <Text style={styles.subtitle}>Sign in to track your expense</Text>
+            <Text style={styles.subtitle}>Sign up to track your expense</Text>
 
             <View style={styles.divider} />
 
@@ -64,7 +85,10 @@ export default function RegisterScreen() {
                 placeholder="Dave"
                 placeholderTextColor="#999"
                 value={name}
-                onChangeText={setName}
+                onChangeText={(text) => {
+                  setName(text);
+                  if (error) setError("");
+                }}
                 autoCapitalize="none"
                 returnKeyType="done"
                 onSubmitEditing={Keyboard.dismiss}
@@ -78,7 +102,10 @@ export default function RegisterScreen() {
                 placeholder="your@email.com"
                 placeholderTextColor="#999"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  if (error) setError("");
+                }}
                 autoCapitalize="none"
                 returnKeyType="done"
                 onSubmitEditing={Keyboard.dismiss}
@@ -93,22 +120,31 @@ export default function RegisterScreen() {
                 placeholderTextColor="#999"
                 secureTextEntry
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  if (error) setError("");
+                }}
                 returnKeyType="done"
                 onSubmitEditing={Keyboard.dismiss}
               />
             </View>
 
-            <TouchableOpacity>
-              <Text style={styles.forgotText}>Forget password?</Text>
-            </TouchableOpacity>
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-            <TouchableOpacity style={styles.button} onPress={handleRegister}>
-              <Text style={styles.buttonText}>Sign Up</Text>
+            <TouchableOpacity
+              style={[styles.button, submitting && { opacity: 0.7 }]}
+              onPress={handleRegister}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <ActivityIndicator color="#FFF" />
+              ) : (
+                <Text style={styles.buttonText}>Sign Up</Text>
+              )}
             </TouchableOpacity>
 
             <View style={styles.footer}>
-              <Text style={styles.footerText}>Don’t have an account? </Text>
+              <Text style={styles.footerText}>Already have an account? </Text>
               <TouchableOpacity onPress={() => router.push("/(auth)/login")}>
                 <Text style={styles.signUpText}>Sign in</Text>
               </TouchableOpacity>
@@ -165,6 +201,14 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   buttonText: { color: "#FFF", fontWeight: "bold", fontSize: 18 },
+  errorText: {
+    width: "100%",
+    color: "#dc2626",
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: -8,
+    marginBottom: 8,
+  },
   footer: { flexDirection: "row", marginTop: 20 },
   footerText: { color: "#666", fontSize: 12 },
   signUpText: {

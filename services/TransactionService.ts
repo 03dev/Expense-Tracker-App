@@ -4,7 +4,7 @@
 // So the correct path is: res.data.data.transactions
 // ──────────────────────────────────────────────────────────────────────────────
 
-import { Transaction } from "../types";
+import { Transaction, TransactionDetail } from "../types";
 import api from "./api";
 
 export interface TransactionQuery {
@@ -12,8 +12,17 @@ export interface TransactionQuery {
   categoryId?: string;
   month?:      number;
   year?:       number;
+  startDate?:  string;
+  endDate?:    string;
+  tags?:       string;
   page?:       number;
   limit?:      number;
+}
+
+export interface PaginatedTransactions {
+  transactions: Transaction[];
+  hasMore: boolean;
+  total?: number;
 }
 
 export interface CreateTransactionPayload {
@@ -40,19 +49,53 @@ export interface UpdateTransactionPayload {
   tags?:        string[];
 }
 
+const toNumber = (value: unknown): number => {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const normalizeTransaction = (raw: Transaction): Transaction => ({
+  ...raw,
+  amount: toNumber(raw.amount),
+});
+
 // ─── GET /transactions ────────────────────────────────────────────────────────
 export const fetchTransactions = async (
   query?: TransactionQuery
 ): Promise<Transaction[]> => {
   const res = await api.get("/transactions", { params: query });
   // ✅ Fixed path: res.data.data.transactions (not res.data.data)
-  return res.data.data.transactions;
+  const transactions: Transaction[] = res.data.data.transactions ?? [];
+  return transactions.map(normalizeTransaction);
+};
+
+// ─── GET /transactions with pagination metadata ───────────────────────────────
+export const fetchTransactionsPage = async (
+  query?: TransactionQuery
+): Promise<PaginatedTransactions> => {
+  const res = await api.get("/transactions", { params: query });
+  const payload = res.data?.data ?? {};
+  const transactions: Transaction[] = (payload.transactions ?? []).map(
+    normalizeTransaction,
+  );
+  const page = Number(query?.page ?? 1);
+  const limit = Number(query?.limit ?? transactions.length ?? 10);
+  const total = typeof payload.total === "number" ? payload.total : undefined;
+  const hasMore =
+    typeof payload.hasMore === "boolean"
+      ? payload.hasMore
+      : typeof total === "number"
+        ? page * limit < total
+        : transactions.length >= limit;
+
+  return { transactions, hasMore, total };
 };
 
 // ─── GET /transactions/:id ────────────────────────────────────────────────────
-export const fetchTransactionById = async (id: string): Promise<Transaction> => {
+export const fetchTransactionById = async (id: string): Promise<TransactionDetail> => {
   const res = await api.get(`/transactions/${id}`);
-  return res.data.data;
+  return normalizeTransaction(res.data.data) as TransactionDetail;
 };
 
 // ─── POST /transactions ───────────────────────────────────────────────────────
@@ -60,7 +103,7 @@ export const createTransaction = async (
   payload: CreateTransactionPayload
 ): Promise<Transaction> => {
   const res = await api.post("/transactions", payload);
-  return res.data.data;
+  return normalizeTransaction(res.data.data);
 };
 
 // ─── PATCH /transactions/:id ──────────────────────────────────────────────────
@@ -69,7 +112,7 @@ export const updateTransaction = async (
   payload: UpdateTransactionPayload
 ): Promise<Transaction> => {
   const res = await api.patch(`/transactions/${id}`, payload);
-  return res.data.data;
+  return normalizeTransaction(res.data.data);
 };
 
 // ─── DELETE /transactions/:id ─────────────────────────────────────────────────

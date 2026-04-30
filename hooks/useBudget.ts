@@ -2,14 +2,26 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BudgetQuery, fetchBudgets } from "../services/BudgetService";
-import { Budget } from "../types";
+import { useBudgetStore } from "../store/useBudgetStore";
 
 export function useBudget(query?: BudgetQuery) {
-  const [budgets, setBudgets] = useState<Budget[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { budgets, hydrated, setBudgets } = useBudgetStore();
+  const [loading, setLoading] = useState(false);
   const [error,   setError  ] = useState<string | null>(null);
 
-  const load = useCallback(() => {
+  // Only fetches when the store hasn't been populated yet.
+  // `hydrated` is the dependency — effect re-runs only when it flips false→true.
+  useEffect(() => {
+    if (hydrated) return;
+    setLoading(true);
+    fetchBudgets(query)
+      .then(setBudgets)
+      .catch(() => setError("Failed to load budgets."))
+      .finally(() => setLoading(false));
+  }, [hydrated]);
+
+  // Force a fresh fetch — call this after add / edit / delete.
+  const refetch = useCallback(() => {
     setLoading(true);
     setError(null);
     fetchBudgets(query)
@@ -18,7 +30,5 @@ export function useBudget(query?: BudgetQuery) {
       .finally(() => setLoading(false));
   }, [query?.month, query?.year]);
 
-  useEffect(() => { load(); }, [load]);
-
-  return { budgets, loading, error, refetch: load };
+  return { budgets, loading, error, refetch };
 }

@@ -1,172 +1,184 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
-import FontAwesome from '@expo/vector-icons/FontAwesome6';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { useAuth } from '@/hooks/AuthContext';
+import { useBudget } from '@/hooks/useBudget';
+import { useCategories } from '@/hooks/useCategories';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import React from 'react';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-// 1. Define Colors (Replace this with your actual theme file import)
-const Colors = {
-  background: '#18181b', // Dark zinc
-  card: '#27272a',
-  textPrimary: '#ffffff',
-  textSecondary: '#a3a3a3',
-  border: '#3f3f46',
-  accent: '#3b82f6', // Indigo/Blue
-  surface: '#18181b'
-};
+const BG     = '#111111';
+const CARD   = '#1C1C1E';
+const BORDER = '#2C2C2E';
+const ORANGE = '#F97316';
+
+type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
+
+function MenuRow({
+  icon,
+  title,
+  sub,
+  onPress,
+}: {
+  icon: IoniconsName;
+  title: string;
+  sub?: string;
+  onPress?: () => void;
+}) {
+  const Wrapper = onPress ? TouchableOpacity : View;
+  return (
+    <Wrapper style={styles.menuCard} activeOpacity={0.7} onPress={onPress}>
+      <View style={styles.iconBox}>
+        <Ionicons name={icon} size={17} color="#fff" />
+      </View>
+      <View style={styles.menuBody}>
+        <Text style={styles.menuTitle}>{title}</Text>
+        {sub ? <Text style={styles.menuSub}>{sub}</Text> : null}
+      </View>
+    </Wrapper>
+  );
+}
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const { logout, user } = useAuth();
+  const { categories } = useCategories();
+  const { budgets } = useBudget();
+  const avatarUri = user?.avatarUrl ?? user?.profilePhotoUrl;
 
   return (
-    <View style={styles.container}>
-      
-      {/* --- Header Section --- */}
-      <View style={styles.headerContainer}>
-        <Text style={styles.headerTitle}>Settings</Text>
-      </View>
+    <SafeAreaView style={styles.safe}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={styles.pageTitle}>Settings</Text>
 
-      {/* --- Content List Area --- */}
-      <View style={styles.listContainer}>
-        
-        {/* User Profile Card */}
-        <TouchableOpacity 
-          style={styles.card}
-          activeOpacity={0.7}
-          onPress={() => console.log('Profile pressed')}
-        >
-          <FontAwesome name="circle-user" size={20} color={Colors.textSecondary} />
-          <View style={styles.textContainer}>
-            <Text style={styles.titleText}>Update profile</Text>
-            <Text style={styles.emailSub}>dev@example.com</Text>
+        {/* ── Profile card ── */}
+        <View style={styles.profileCard}>
+          <View style={styles.profileText}>
+            <Text style={styles.profileName}>{user?.name ?? 'User'}</Text>
+            <Text style={styles.profileEmail}>{user?.email ?? 'user@example.com'}</Text>
           </View>
-          <View style={styles.toggleCircle} /> 
-        </TouchableOpacity>
-
-        {/* Change Password Card */}
-        <TouchableOpacity 
-           style={styles.card}
-           activeOpacity={0.7}
-           onPress={() => console.log('Change Password pressed')}
-        >
-          <FontAwesome name="key" size={18} color={Colors.textSecondary} />
-          <View style={styles.textContainer}>
-            <Text style={styles.titleText}>Change password</Text>
+          <View style={styles.avatarRing}>
+            {avatarUri ? (
+              <Image source={{ uri: avatarUri }} style={styles.avatarImg} />
+            ) : (
+              <Ionicons name="person" size={28} color="#888" />
+            )}
           </View>
-          <Ionicons name="chevron-forward" size={18} color={Colors.border} />
-        </TouchableOpacity>
+        </View>
 
-         {/* Notification Settings Card */}
-         <TouchableOpacity
-           style={styles.card}
-           activeOpacity={0.7}
-           onPress={() => console.log('Notifications pressed')}
-        >
-          <Ionicons name="notifications" size={20} color={Colors.textSecondary} />
-          <View style={styles.textContainer}>
-            <Text style={styles.titleText}>Notifications</Text>
-          </View>
-          {/* Simple Toggle Visual */}
-          <View style={styles.switchToggle}>
-            <View style={styles.switchHandle} />
-          </View>
-        </TouchableOpacity>
+        {/* ── Menu rows ── */}
+        <MenuRow
+          icon="person-outline"
+          title="Identify Lab"
+          sub={`${user?.name ?? 'Name'} | Member`}
+          onPress={() => router.push('/settings/update-profile')}
+        />
+        <MenuRow
+          icon="key-outline"
+          title="Change password"
+          onPress={() => router.push('/settings/change-password')}
+        />
+        <MenuRow
+          icon="shapes-outline"
+          title="Categories"
+          sub={`${categories.length} DEFINED`}
+          onPress={() => router.push('/settings/categories')}
+        />
+        <MenuRow
+          icon="bookmark-outline"
+          title="Budgets"
+          sub={`${budgets.length} DEFINED`}
+          onPress={() => router.push('/settings/budgets')}
+        />
+      </ScrollView>
 
-      </View>
-
-      {/* --- Footer Action Area --- */}
-      <View style={styles.footerContainer}>
-        <TouchableOpacity 
-          onPress={() => router.replace('/login')} // Update this to your actual login route
-          style={styles.logoutButton}
-        >
+      {/* ── Logout button ── */}
+      <View style={styles.footer}>
+        <TouchableOpacity style={styles.logoutBtn} onPress={logout} activeOpacity={0.85}>
           <Text style={styles.logoutText}>Log out</Text>
         </TouchableOpacity>
       </View>
-
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    paddingTop: 60,
+  safe:    { flex: 1, backgroundColor: BG },
+  scroll:  { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20 },
+
+  pageTitle: {
+    color: '#fff',
+    fontSize: 32,
+    fontWeight: '700',
+    marginBottom: 24,
   },
-  headerContainer: {
-    marginBottom: 32,
-    paddingHorizontal: 20,
-  },
-  headerTitle: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: Colors.textPrimary,
-  },
-  listContainer: {
-    flex: 1,
-    paddingHorizontal: 16,
-  },
-  card: {
+
+  profileCard: {
     flexDirection: 'row',
-    backgroundColor: Colors.card,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    borderRadius: 16,
+    alignItems: 'center',
+    backgroundColor: CARD,
+    borderRadius: 20,
+    padding: 18,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: BORDER,
+  },
+  profileText:  { flex: 1 },
+  profileName:  { color: '#fff', fontSize: 20, fontWeight: '700' },
+  profileEmail: { color: '#888', fontSize: 13, marginTop: 4 },
+  avatarRing: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#2a2a2a',
     alignItems: 'center',
-  },
-  textContainer: {
-    flex: 1,
-    marginLeft: 16,
-  },
-  titleText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-  },
-  emailSub: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  toggleCircle: {
-    width: 44,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: Colors.border, 
-  },
-  switchToggle: {
-    width: 44,
-    height: 24,
-    backgroundColor: Colors.accent, 
-    borderRadius: 12,
     justifyContent: 'center',
-    paddingHorizontal: 2,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: ORANGE,
   },
-  switchHandle: {
-    width: 20,
-    height: 20,
-    backgroundColor: 'white',
-    borderRadius: 10,
-    alignSelf: 'flex-end',
-  },
-  footerContainer: {
-    paddingHorizontal: 20,
-    paddingBottom: 40,
-  },
-  logoutButton: {
-    height: 56,
-    backgroundColor: Colors.accent,
+  avatarImg: { width: '100%', height: '100%' },
+
+  menuCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: CARD,
     borderRadius: 16,
-    justifyContent: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: BORDER,
+    gap: 14,
+  },
+  iconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#2a2a2a',
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  logoutText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '700',
+  menuBody:  { flex: 1 },
+  menuTitle: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  menuSub:   { color: '#888', fontSize: 12, marginTop: 3 },
+
+  footer: {
+    paddingHorizontal: 20,
+    paddingBottom: 110,
+    paddingTop: 12,
   },
+  logoutBtn: {
+    backgroundColor: ORANGE,
+    borderRadius: 16,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoutText: { color: '#fff', fontWeight: '700', fontSize: 17 },
 });

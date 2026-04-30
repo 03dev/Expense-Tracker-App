@@ -1,14 +1,23 @@
 import axios from 'axios';
-import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
+import { notifySessionExpired } from './authSession';
 
-const BASE_URL = 'http://192.168.29.148:3000'; 
+const BASE_URL = 'https://expense-tracker-backend-production-4041.up.railway.app';
 
 const api = axios.create({
   baseURL: BASE_URL,
+  withCredentials: true, // CRITICAL: Allows Axios to send/receive cookies
 });
 
+// 1. Request Interceptor: Attach Access Token
 api.interceptors.request.use(async (config) => {
+  if (config.url?.includes('/auth/login') || config.url?.includes('/auth/signup')) {
+    // Reset session state so a fresh login works after expiry
+    isRefreshing = false;
+    sessionExpired = false;
+    return config;
+  }
+
   const token = await SecureStore.getItemAsync('accessToken');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -16,43 +25,57 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+// 2. Response Interceptor: Handle Token Refresh
+
+let isRefreshing = false;
+let sessionExpired = false;
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      
-      try {
-        const refreshToken = await SecureStore.getItemAsync('refreshToken');
-        
-        // Use a clean axios instance (not 'api') for the refresh call 
-        // to avoid infinite loops
-        const res = await axios.post(`${BASE_URL}/auth/refresh`, { 
-          refreshToken: refreshToken 
-        });
+    // Refresh endpoint itself failed — propagate without retry
+    if (originalRequest.url?.includes('/auth/refresh')) {
+      return Promise.reject(error);
+    }
 
-        // IMPORTANT: Verify the property name matches your backend response!
-        // Is it res.data.accessToken or res.data.token?
-        const newAccessToken = res.data.accessToken; 
+    if (error.response?.status === 401) {
+      // Session already marked expired — reject immediately, no more refresh attempts
+      if (sessionExpired) {
+        return Promise.reject(error);
+      }
 
-        if (newAccessToken) {
-          await SecureStore.setItemAsync('accessToken', newAccessToken);
-          
-          // Apply new token to the original request
-          originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
-          
-          // Use the internal axios instance to retry
-          return axios(originalRequest);
+      // Another refresh is already in flight — reject so we don't pile up attempts
+      if (isRefreshing) {
+        return Promise.reject(error);
+      }
+
+      if (!originalRequest._retry) {
+        originalRequest._retry = true;
+        isRefreshing = true;
+
+        try {
+          const res = await axios.post(`${BASE_URL}/auth/refresh`, {}, {
+            withCredentials: true,
+          });
+
+          const { accessToken } = res.data;
+
+          if (accessToken) {
+            await SecureStore.setItemAsync('accessToken', accessToken);
+            originalRequest.headers['Authorization'] = `Bearer ${accessToken}`;
+            isRefreshing = false;
+            return api(originalRequest);
+          }
+        } catch (refreshError) {
+          isRefreshing = false;
+          sessionExpired = true;
+          notifySessionExpired();
         }
-      } catch (refreshError) {
-        console.log("CRITICAL: Refresh failed, logging out.");
-        await SecureStore.deleteItemAsync('accessToken');
-        await SecureStore.deleteItemAsync('refreshToken');
-        router.replace('/(auth)/login');
       }
     }
+
     return Promise.reject(error);
   }
 );
