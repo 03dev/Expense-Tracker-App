@@ -5,6 +5,8 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Linking,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -15,10 +17,12 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
 import { COLORS, scale } from "@/constants/Theme";
 import { useCategories } from "@/hooks/useCategories";
 import { fetchDashboard } from "@/services/DashboardService";
 import {
+  deleteReceipt,
   deleteTransaction,
   fetchTransactionById,
   updateTransaction,
@@ -73,7 +77,9 @@ export default function TransactionDetailScreen() {
 
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deletingReceipt, setDeletingReceipt] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showReceipt, setShowReceipt] = useState(false);
 
   const { categories, loading: catLoading } = useCategories();
 
@@ -173,6 +179,33 @@ export default function TransactionDetailScreen() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleDeleteReceipt = () => {
+    if (!id) return;
+    Alert.alert(
+      "Delete receipt?",
+      "The attached receipt will be permanently removed.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            setDeletingReceipt(true);
+            try {
+              await deleteReceipt(id);
+              setTransaction((prev) => prev ? { ...prev, receiptUrl: null } : prev);
+            } catch {
+              Alert.alert("Error", "Could not delete the receipt. Please try again.");
+            } finally {
+              setDeletingReceipt(false);
+            }
+          },
+        },
+      ],
+      { cancelable: true },
+    );
   };
 
   const confirmDelete = () => {
@@ -376,10 +409,44 @@ export default function TransactionDetailScreen() {
                   icon="time-outline"
                   label="Created"
                   value={formatDateTime(transaction.createdAt)}
-                  isLast
                 />
+                <TouchableOpacity
+                  style={styles.receiptRow}
+                  onPress={() => transaction.receiptUrl && setShowReceipt(true)}
+                  activeOpacity={transaction.receiptUrl ? 0.75 : 1}
+                >
+                  <View style={[styles.iconDetailIconBox, styles.receiptIconBox]}>
+                    <Ionicons
+                      name="document-attach-outline"
+                      size={scale(18)}
+                      color={transaction.receiptUrl ? COLORS.orange : COLORS.textGrey}
+                    />
+                  </View>
+                  <View style={styles.iconDetailContent}>
+                    <Text style={styles.iconDetailLabel}>Receipt</Text>
+                    <Text
+                      style={[
+                        styles.receiptViewText,
+                        !transaction.receiptUrl && { color: COLORS.textGrey },
+                      ]}
+                    >
+                      {transaction.receiptUrl ? "Tap to view" : "No receipt attached"}
+                    </Text>
+                  </View>
+                  {transaction.receiptUrl && (
+                    <Ionicons name="chevron-forward" size={scale(16)} color={COLORS.textGrey} />
+                  )}
+                </TouchableOpacity>
               </View>
             </ScrollView>
+
+            {showReceipt && transaction.receiptUrl && (
+              <ReceiptModal
+                visible={showReceipt}
+                url={transaction.receiptUrl}
+                onClose={() => setShowReceipt(false)}
+              />
+            )}
 
             {/* Bottom Actions */}
             <View style={styles.bottomActions}>
@@ -574,6 +641,38 @@ export default function TransactionDetailScreen() {
                 />
               </View>
 
+              <Text style={styles.inputLabel}>Receipt</Text>
+              <View style={styles.editReceiptRow}>
+                <View style={styles.editReceiptInfo}>
+                  <Ionicons
+                    name="document-attach-outline"
+                    size={scale(18)}
+                    color={transaction.receiptUrl ? COLORS.orange : COLORS.textGrey}
+                  />
+                  <Text
+                    style={[
+                      styles.editReceiptText,
+                      !transaction.receiptUrl && { color: COLORS.textGrey },
+                    ]}
+                  >
+                    {transaction.receiptUrl ? "Receipt attached" : "No receipt attached"}
+                  </Text>
+                </View>
+                {transaction.receiptUrl && (
+                  <TouchableOpacity
+                    onPress={handleDeleteReceipt}
+                    disabled={deletingReceipt}
+                    hitSlop={8}
+                  >
+                    {deletingReceipt ? (
+                      <ActivityIndicator size="small" color={DELETE_COLOR} />
+                    ) : (
+                      <Text style={styles.receiptDeleteText}>Delete</Text>
+                    )}
+                  </TouchableOpacity>
+                )}
+              </View>
+
               {formError ? (
                 <Text style={styles.errorText}>{formError}</Text>
               ) : null}
@@ -584,6 +683,102 @@ export default function TransactionDetailScreen() {
     </SafeAreaView>
   );
 }
+
+function ReceiptModal({
+  visible,
+  url,
+  onClose,
+}: {
+  visible: boolean;
+  url: string;
+  onClose: () => void;
+}) {
+  return (
+    <Modal visible={visible} animationType="slide" statusBarTranslucent>
+      <SafeAreaView style={receiptStyles.root} edges={["top", "bottom"]}>
+        <View style={receiptStyles.header}>
+          <TouchableOpacity onPress={onClose} hitSlop={12} style={receiptStyles.headerBtn}>
+            <Ionicons name="close" size={scale(26)} color="#fff" />
+          </TouchableOpacity>
+          <Text style={receiptStyles.title}>Receipt</Text>
+          <TouchableOpacity
+            onPress={() => Linking.openURL(url)}
+            hitSlop={12}
+            style={receiptStyles.headerBtn}
+          >
+            <Ionicons name="open-outline" size={scale(22)} color="#fff" />
+          </TouchableOpacity>
+        </View>
+
+        <View style={receiptStyles.imageWrapper}>
+          <Image
+            source={{ uri: url }}
+            style={receiptStyles.image}
+            contentFit="contain"
+            transition={200}
+          />
+        </View>
+
+        <TouchableOpacity
+          style={receiptStyles.downloadBtn}
+          onPress={() => Linking.openURL(url)}
+          activeOpacity={0.85}
+        >
+          <Ionicons name="download-outline" size={scale(20)} color="#fff" />
+          <Text style={receiptStyles.downloadText}>Download Receipt</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+const receiptStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: "#000",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: scale(16),
+    paddingVertical: scale(12),
+  },
+  headerBtn: {
+    width: scale(40),
+    alignItems: "center",
+  },
+  title: {
+    color: "#fff",
+    fontSize: scale(17),
+    fontWeight: "700",
+  },
+  imageWrapper: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  image: {
+    width: "100%",
+    height: "100%",
+  },
+  downloadBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: scale(8),
+    backgroundColor: COLORS.orange,
+    marginHorizontal: scale(20),
+    marginBottom: scale(12),
+    paddingVertical: scale(16),
+    borderRadius: scale(16),
+  },
+  downloadText: {
+    color: "#fff",
+    fontSize: scale(16),
+    fontWeight: "700",
+  },
+});
 
 function IconDetailRow({
   icon,
@@ -881,5 +1076,47 @@ const styles = StyleSheet.create({
     color: DELETE_COLOR,
     fontSize: scale(13),
     marginTop: scale(12),
+  },
+
+  receiptRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: scale(14),
+    paddingHorizontal: scale(16),
+    gap: scale(14),
+  },
+  receiptIconBox: {
+    backgroundColor: "#FFF7ED",
+  },
+  receiptViewText: {
+    fontSize: scale(15),
+    color: COLORS.orange,
+    fontWeight: "600",
+  },
+  editReceiptRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
+    borderRadius: scale(12),
+    paddingHorizontal: scale(14),
+    paddingVertical: scale(12),
+  },
+  editReceiptInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scale(8),
+    flex: 1,
+  },
+  editReceiptText: {
+    fontSize: scale(14),
+    color: COLORS.text,
+    fontWeight: "500",
+  },
+  receiptDeleteText: {
+    color: DELETE_COLOR,
+    fontSize: scale(13),
+    fontWeight: "600",
   },
 });

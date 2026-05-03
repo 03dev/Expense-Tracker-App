@@ -33,13 +33,14 @@ const handleLogin = async () => {
       email: email.trim(),
       password,
     });
-    const { accessToken, user } = response.data;
+    const data = response.data;
 
-    // This updates the global state AND saves to SecureStore
-    await login(accessToken, user); 
-    
-    // The redirect will now be handled automatically by the Layout's useEffect!
-    // Or you can keep router.replace("/(tabs)") for extra speed.
+    if (data.twoFactorRequired) {
+      router.push({ pathname: "/(auth)/verify-two-factor", params: { userId: data.userId } });
+      return;
+    }
+
+    await login(data.accessToken, data.user);
   } catch (err: any) {
     const status = err?.response?.status;
     const serverMessage =

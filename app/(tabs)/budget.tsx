@@ -49,46 +49,40 @@ export default function BudgetScreen() {
         <Text style={styles.cardTitle}>Your Budget</Text>
 
         <View style={styles.listArea}>
-          {/* Loading State */}
-          {loading && (
-            <View style={styles.centered}>
-              <ActivityIndicator size="large" color={COLORS.orange} />
-            </View>
-          )}
-
-          {/* Error State */}
-          {!loading && error && (
-            <View style={styles.centered}>
-              <Ionicons name="cloud-offline-outline" size={scale(36)} color="#CCC" />
-              <Text style={styles.statusText}>{error}</Text>
-            </View>
-          )}
-
-          {/* Empty State */}
-        {!loading && !error && budgets.length === 0 && (
-            <View style={styles.centered}>
-              <Ionicons name="wallet-outline" size={scale(36)} color="#CCC" />
-              <Text style={styles.statusText}>No budgets for this month</Text>
-            </View>
-          )}
-
-          {/* Budget Grid */}
-        {!loading && !error && budgets.length > 0 && (
-            <FlatList
+          <FlatList
             data={budgets}
-              keyExtractor={(item) => item.id}
-              numColumns={2}
-              columnWrapperStyle={styles.gridRow}
+            keyExtractor={(item) => item.id}
+            numColumns={2}
+            columnWrapperStyle={budgets.length > 0 ? styles.gridRow : undefined}
             renderItem={({ item }) => (
               <BudgetCard item={item} spentOverride={item.spent} />
             )}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.gridContent}
-              style={styles.gridList}
-              onRefresh={onRefresh}
-              refreshing={refreshing}
-            />
-          )}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[
+              styles.gridContent,
+              budgets.length === 0 && { flexGrow: 1 },
+            ]}
+            style={styles.gridList}
+            onRefresh={onRefresh}
+            refreshing={refreshing}
+            ListEmptyComponent={
+              loading && !refreshing ? (
+                <View style={styles.centered}>
+                  <ActivityIndicator size="large" color={COLORS.orange} />
+                </View>
+              ) : error ? (
+                <View style={styles.centered}>
+                  <Ionicons name="cloud-offline-outline" size={scale(36)} color="#CCC" />
+                  <Text style={styles.statusText}>{error}</Text>
+                </View>
+              ) : (
+                <View style={styles.centered}>
+                  <Ionicons name="wallet-outline" size={scale(36)} color="#CCC" />
+                  <Text style={styles.statusText}>No budgets for this month</Text>
+                </View>
+              )
+            }
+          />
         </View>
 
         {/* Add Button */}

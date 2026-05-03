@@ -2,11 +2,20 @@ import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { notifySessionExpired } from './authSession';
 
-const BASE_URL = 'https://expense-tracker-backend-production-4041.up.railway.app';
+// const BASE_URL = 'https://expense-tracker-backend-production-4041.up.railway.app';
+
+const BASE_URL = 'http://10.0.2.2:3000'; // For local development, ensure this matches your backend's address
 
 const api = axios.create({
   baseURL: BASE_URL,
   withCredentials: true, // CRITICAL: Allows Axios to send/receive cookies
+  headers: {
+    // Prevents Android's HTTP cache from serving stale 304 responses.
+    // This is a transport-level header — the backend never receives it as a
+    // query param, so it cannot cause 400 validation errors.
+    'Cache-Control': 'no-cache',
+    'Pragma': 'no-cache',
+  },
 });
 
 // 1. Request Interceptor: Attach Access Token

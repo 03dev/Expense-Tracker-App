@@ -21,10 +21,10 @@ export function useBudget(query?: BudgetQuery) {
   }, [hydrated]);
 
   // Force a fresh fetch — call this after add / edit / delete.
-  const refetch = useCallback(() => {
+  const refetch = useCallback((): Promise<void> => {
     setLoading(true);
     setError(null);
-    fetchBudgets(query)
+    return fetchBudgets(query)
       .then(setBudgets)
       .catch(() => setError("Failed to load budgets."))
       .finally(() => setLoading(false));

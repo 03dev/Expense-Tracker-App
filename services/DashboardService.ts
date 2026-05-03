@@ -10,11 +10,11 @@ export const fetchDashboard = async (
     const res = await api.get("/dashboard", {
         params: {
             month: month ?? now.getMonth() + 1,
-            year:  year  ?? now.getFullYear()
+            year:  year  ?? now.getFullYear(),
         }
     });
 
-    const data = res.data.data;
+    const data = res.data?.data;
 
     return {
         totalBalance:       data.totalBalance,

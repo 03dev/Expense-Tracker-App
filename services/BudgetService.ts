@@ -31,12 +31,12 @@ export interface UpdateBudgetPayload {
 // ─── GET /budgets ─────────────────────────────────────────────────────────────
 export const fetchBudgets = async (query?: BudgetQuery): Promise<Budget[]> => {
   const now = new Date();
-  const params: BudgetQuery = {
+  const params = {
     month: query?.month ?? now.getMonth() + 1,
     year:  query?.year  ?? now.getFullYear(),
   };
   const res = await api.get("/budgets", { params });
-  const budgets: Budget[] = res.data.data.budgets ?? [];
+  const budgets: Budget[] = res.data?.data?.budgets ?? [];
   return budgets.map((b) => ({ ...b, amount: Number(b.amount) }));
 };
 

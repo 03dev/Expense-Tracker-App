@@ -1,10 +1,11 @@
 import { useAuth } from '@/hooks/AuthContext';
 import { useBudget } from '@/hooks/useBudget';
 import { useCategories } from '@/hooks/useCategories';
+import api from '@/services/api';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const BG     = '#111111';
@@ -39,12 +40,67 @@ function MenuRow({
   );
 }
 
+function ToggleRow({
+  icon,
+  title,
+  sub,
+  value,
+  onToggle,
+  loading,
+}: {
+  icon: IoniconsName;
+  title: string;
+  sub?: string;
+  value: boolean;
+  onToggle: (v: boolean) => void;
+  loading: boolean;
+}) {
+  return (
+    <View style={styles.menuCard}>
+      <View style={styles.iconBox}>
+        <Ionicons name={icon} size={17} color="#fff" />
+      </View>
+      <View style={styles.menuBody}>
+        <Text style={styles.menuTitle}>{title}</Text>
+        {sub ? <Text style={styles.menuSub}>{sub}</Text> : null}
+      </View>
+      {loading ? (
+        <ActivityIndicator size="small" color={ORANGE} />
+      ) : (
+        <Switch
+          value={value}
+          onValueChange={onToggle}
+          trackColor={{ false: '#3a3a3a', true: ORANGE }}
+          thumbColor="#fff"
+          ios_backgroundColor="#3a3a3a"
+        />
+      )}
+    </View>
+  );
+}
+
 export default function SettingsScreen() {
   const router = useRouter();
-  const { logout, user } = useAuth();
+  const { logout, user, updateUser } = useAuth();
   const { categories } = useCategories();
   const { budgets } = useBudget();
   const avatarUri = user?.avatarUrl ?? user?.profilePhotoUrl;
+
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(user?.twoFactorEnabled ?? false);
+  const [twoFactorLoading, setTwoFactorLoading] = useState(false);
+
+  const handleTwoFactorToggle = async (value: boolean) => {
+    setTwoFactorLoading(true);
+    try {
+      await api.patch('/auth/two-factor', { enabled: value });
+      setTwoFactorEnabled(value);
+      await updateUser({ ...user!, twoFactorEnabled: value });
+    } catch {
+      Alert.alert('Error', 'Could not update two-factor authentication. Please try again.');
+    } finally {
+      setTwoFactorLoading(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -81,6 +137,14 @@ export default function SettingsScreen() {
           icon="key-outline"
           title="Change password"
           onPress={() => router.push('/settings/change-password')}
+        />
+        <ToggleRow
+          icon="shield-checkmark-outline"
+          title="Two-Factor Authentication"
+          sub={twoFactorEnabled ? 'Enabled' : 'Disabled'}
+          value={twoFactorEnabled}
+          onToggle={handleTwoFactorToggle}
+          loading={twoFactorLoading}
         />
         <MenuRow
           icon="shapes-outline"

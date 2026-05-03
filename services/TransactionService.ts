@@ -25,6 +25,13 @@ export interface PaginatedTransactions {
   total?: number;
 }
 
+export interface ReceiptAttachment {
+  uri:       string;
+  name:      string;
+  mimeType?: string;
+  size?:     number;
+}
+
 export interface CreateTransactionPayload {
   amount:      number;
   type:        "INCOME" | "EXPENSE";
@@ -35,6 +42,7 @@ export interface CreateTransactionPayload {
   location?:   string;
   isRecurring?: boolean;
   tags?:       string[];
+  receipt?:    ReceiptAttachment | null;
 }
 
 export interface UpdateTransactionPayload {
@@ -102,7 +110,29 @@ export const fetchTransactionById = async (id: string): Promise<TransactionDetai
 export const createTransaction = async (
   payload: CreateTransactionPayload
 ): Promise<Transaction> => {
-  const res = await api.post("/transactions", payload);
+  const form = new FormData();
+  form.append("amount", String(payload.amount));
+  form.append("type", payload.type);
+  form.append("date", payload.date);
+  form.append("categoryId", payload.categoryId);
+  if (payload.note)       form.append("note", payload.note);
+  if (payload.merchant)   form.append("merchant", payload.merchant);
+  if (payload.location)   form.append("location", payload.location);
+  if (payload.isRecurring !== undefined)
+    form.append("isRecurring", payload.isRecurring ? "true" : "false");
+  if (payload.tags?.length)
+    form.append("tags", JSON.stringify(payload.tags));
+  if (payload.receipt) {
+    form.append("receipt", {
+      uri:  payload.receipt.uri,
+      name: payload.receipt.name,
+      type: payload.receipt.mimeType ?? "image/jpeg",
+    } as any);
+  }
+
+  const res = await api.post("/transactions", form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return normalizeTransaction(res.data.data);
 };
 
@@ -118,4 +148,9 @@ export const updateTransaction = async (
 // ─── DELETE /transactions/:id ─────────────────────────────────────────────────
 export const deleteTransaction = async (id: string): Promise<void> => {
   await api.delete(`/transactions/${id}`);
+};
+
+// ─── DELETE /transactions/:id/receipt ────────────────────────────────────────
+export const deleteReceipt = async (id: string): Promise<void> => {
+  await api.delete(`/transactions/${id}/receipt`);
 };

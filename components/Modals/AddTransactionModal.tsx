@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 import { useCategories } from "@/hooks/useCategories";
-import { createTransaction } from "../../services/TransactionService";
+import { createTransaction, ReceiptAttachment } from "../../services/TransactionService";
 import { AddCategoryModal } from "./AddCategoryModal";
 import { styles } from "./AddTransaction.styles";
 
@@ -36,12 +36,6 @@ const MONTH_NAMES = [
   "December",
 ];
 
-type ReceiptFile = {
-  uri: string;
-  name: string;
-  mimeType?: string;
-  size?: number;
-};
 
 const parseISODate = (iso: string) => {
   const parsed = new Date(`${iso}T00:00:00`);
@@ -101,7 +95,7 @@ export function AddTransactionModal({
   const [note, setNote] = useState("");
   const [merchant, setMerchant] = useState("");
   const [location, setLocation] = useState("");
-  const [receipt, setReceipt] = useState<ReceiptFile | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptAttachment | null>(null);
   const [isRecurring, setIsRecurring] = useState(false);
   const [tags, setTags] = useState("");
 
@@ -260,6 +254,7 @@ export function AddTransactionModal({
             .map((t) => t.trim())
             .filter(Boolean),
         }),
+        ...(receipt && { receipt }),
       };
 
       await createTransaction(payload);

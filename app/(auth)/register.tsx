@@ -39,9 +39,18 @@ export default function RegisterScreen() {
         email: email.trim(),
         password,
       });
-      const { accessToken, user } = response.data;
+      const data = response.data;
 
-      await login(accessToken, user);
+      if (data.userId) {
+        // Email verification required
+        router.push({
+          pathname: "/(auth)/verify-email",
+          params: { userId: data.userId, email: email.trim() },
+        });
+        return;
+      }
+
+      await login(data.accessToken, data.user);
     } catch (err: any) {
       const status = err?.response?.status;
       const serverMessage =

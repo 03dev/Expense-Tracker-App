@@ -5,6 +5,7 @@ import {
   markNotificationRead,
 } from "@/services/NotificationService";
 import { useNotificationStore } from "@/store/useNotificationStore";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export function useNotifications() {
@@ -106,14 +107,15 @@ export function useNotifications() {
 export function useUnreadCount() {
   const unreadCount = useNotificationStore((s) => s.unreadCount);
 
-  useEffect(() => {
-    fetchUnreadCount()
-      .then((count) => {
-        // Only update the count — don't touch the notifications array
-        useNotificationStore.setState({ unreadCount: count });
-      })
-      .catch(() => {});
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      fetchUnreadCount()
+        .then((count) => {
+          useNotificationStore.setState({ unreadCount: count });
+        })
+        .catch(() => {});
+    }, []),
+  );
 
   return unreadCount;
 }
