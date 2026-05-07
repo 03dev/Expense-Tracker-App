@@ -50,7 +50,7 @@ export default function RegisterScreen() {
         return;
       }
 
-      await login(data.accessToken, data.user);
+      await login(data.accessToken, data.user, data.refreshToken);
     } catch (err: any) {
       const status = err?.response?.status;
       const serverMessage =

@@ -8,6 +8,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { Platform, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scale } from "@/constants/Theme";
 
 // ─── Tab bar measurements (all derived from screen width) ─────────────────────
@@ -32,6 +33,9 @@ const TABS: { name: string; icon: IoniconsName; activeIcon: IoniconsName }[] = [
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+  const bottomMargin = insets.bottom + Platform.select({ ios: scale(12), android: scale(8) })!;
+
   return (
     <Tabs
       screenOptions={{
@@ -39,7 +43,7 @@ export default function TabLayout() {
         tabBarShowLabel: false,
         tabBarActiveTintColor: "#000000",
         tabBarInactiveTintColor: "#888888",
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: [styles.tabBar, { marginBottom: bottomMargin }],
         // KEY FIX: do not set height here — it fights with the tabBar height
         // and causes vertical misalignment. Only center the content.
         tabBarItemStyle: styles.tabItem,
@@ -79,8 +83,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginHorizontal: scale(28),
-    marginBottom: Platform.select({ ios: scale(28), android: scale(20) }),
-
     height: TAB_BAR_HEIGHT,
     borderRadius: TAB_BAR_HEIGHT / 2,
 

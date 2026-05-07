@@ -2,11 +2,22 @@ import * as SecureStore from 'expo-secure-store';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User } from '@/types';
 import { setSessionExpiredHandler } from '@/services/authSession';
+import { useTransactionStore } from '@/store/useTransactionStore';
+import { useBudgetStore } from '@/store/useBudgetStore';
+import { useNotificationStore } from '@/store/useNotificationStore';
+import { useAuthStore } from '@/store/useAuthStore';
+
+const clearAllStores = () => {
+  useTransactionStore.getState().clearAll();
+  useBudgetStore.getState().clearAll();
+  useNotificationStore.getState().clearNotifications();
+  useAuthStore.getState().clearUser();
+};
 
 type AuthContextType = {
   isAuthenticated: boolean;
   user: User | null;
-  login: (accessToken: string, userData: User) => Promise<void>;
+  login: (accessToken: string, userData: User, refreshToken?: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (userData: User) => Promise<void>;
   isLoading: boolean;
@@ -43,9 +54,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadStorageData();
   }, []);
 
-  const login = async (accessToken: string, userData: User) => {
+  const login = async (accessToken: string, userData: User, refreshToken?: string) => {
     await SecureStore.setItemAsync('accessToken', accessToken);
     await SecureStore.setItemAsync('user', JSON.stringify(userData));
+    if (refreshToken) await SecureStore.setItemAsync('refreshToken', refreshToken);
     setUser(userData);
     setIsAuthenticated(true);
   };
@@ -57,7 +69,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     await SecureStore.deleteItemAsync('accessToken');
+    await SecureStore.deleteItemAsync('refreshToken');
     await SecureStore.deleteItemAsync('user');
+    clearAllStores();
     setUser(null);
     setIsAuthenticated(false);
   };
