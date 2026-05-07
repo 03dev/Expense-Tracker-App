@@ -4,7 +4,7 @@ import { useCategories } from '@/hooks/useCategories';
 import api from '@/services/api';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -86,7 +86,11 @@ export default function SettingsScreen() {
   const { budgets } = useBudget();
   const avatarUri = user?.avatarUrl ?? user?.profilePhotoUrl;
 
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(user?.twoFactorEnabled ?? false);
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(user?.isTwoFactorEnabled ?? false);
+
+  useEffect(() => {
+    setTwoFactorEnabled(user?.isTwoFactorEnabled ?? false);
+  }, [user?.isTwoFactorEnabled]);
   const [twoFactorLoading, setTwoFactorLoading] = useState(false);
 
   const handleTwoFactorToggle = async (value: boolean) => {
@@ -94,7 +98,7 @@ export default function SettingsScreen() {
     try {
       await api.patch('/auth/two-factor', { enabled: value });
       setTwoFactorEnabled(value);
-      await updateUser({ ...user!, twoFactorEnabled: value });
+      await updateUser({ ...user!, isTwoFactorEnabled: value });
     } catch {
       Alert.alert('Error', 'Could not update two-factor authentication. Please try again.');
     } finally {

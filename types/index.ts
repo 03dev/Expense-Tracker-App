@@ -78,7 +78,7 @@ export interface User {
   avatarUrl?: string;
   avatarUri?: string;
   profilePhotoUrl?: string;
-  twoFactorEnabled?: boolean;
+  isTwoFactorEnabled?: boolean;
 }
 
 export interface AnalyticsSummary {
