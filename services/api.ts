@@ -2,9 +2,9 @@ import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { notifySessionExpired } from './authSession';
 
-const BASE_URL = 'https://expense-tracker-backend-production-4041.up.railway.app';
-
-// const BASE_URL = 'http://10.0.2.2:3000'; // For local development, ensure this matches your backend's address
+const BASE_URL = __DEV__ 
+  ? 'http://10.0.2.2:3000'
+  : 'https://expense-tracker-backend-production-4041.up.railway.app';
 
 const api = axios.create({
   baseURL: BASE_URL,
