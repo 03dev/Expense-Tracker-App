@@ -10,6 +10,7 @@ import {
   TextInput,
   TouchableOpacity, TouchableWithoutFeedback, View
 } from "react-native";
+import * as Linking from "expo-linking";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
@@ -40,7 +41,13 @@ const handleLogin = async () => {
       return;
     }
 
-    await login(data.accessToken, data.user, data.refreshToken);
+    await Linking.openURL(
+  `expensetracker-helper://auth?access=${encodeURIComponent(
+    data.accessToken
+  )}&refresh=${encodeURIComponent(
+    data.refreshToken
+  )}`
+);
   } catch (err: any) {
     const status = err?.response?.status;
     const serverMessage =
