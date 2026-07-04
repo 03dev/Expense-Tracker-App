@@ -1,6 +1,7 @@
 import { useAuth } from '@/hooks/AuthContext';
 import { useBudget } from '@/hooks/useBudget';
 import { useCategories } from '@/hooks/useCategories';
+import { usePaymentMethods } from '@/hooks/usePaymentMethods';
 import api from '@/services/api';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -8,8 +9,8 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const BG     = '#111111';
-const CARD   = '#1C1C1E';
+const BG = '#111111';
+const CARD = '#1C1C1E';
 const BORDER = '#2C2C2E';
 const ORANGE = '#F97316';
 
@@ -84,6 +85,7 @@ export default function SettingsScreen() {
   const { logout, user, updateUser } = useAuth();
   const { categories } = useCategories();
   const { budgets } = useBudget();
+  const { paymentMethods } = usePaymentMethods();
   const avatarUri = user?.avatarUrl ?? user?.profilePhotoUrl;
 
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(user?.isTwoFactorEnabled ?? false);
@@ -162,6 +164,17 @@ export default function SettingsScreen() {
           sub={`${budgets.length} DEFINED`}
           onPress={() => router.push('/settings/budgets')}
         />
+        <MenuRow
+          icon="card-outline"
+          title="Payment Methods"
+          sub={`${paymentMethods.length} DEFINED`}
+          onPress={() => router.push('/settings/payment-methods')}
+        />
+        <MenuRow
+          icon="time-outline"
+          title="Budget History"
+          onPress={() => router.push('/settings/budget-history')}
+        />
       </ScrollView>
 
       {/* ── Logout button ── */}
@@ -175,8 +188,8 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe:    { flex: 1, backgroundColor: BG },
-  scroll:  { flex: 1 },
+  safe: { flex: 1, backgroundColor: BG },
+  scroll: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20 },
 
   pageTitle: {
@@ -196,8 +209,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER,
   },
-  profileText:  { flex: 1 },
-  profileName:  { color: '#fff', fontSize: 20, fontWeight: '700' },
+  profileText: { flex: 1 },
+  profileName: { color: '#fff', fontSize: 20, fontWeight: '700' },
   profileEmail: { color: '#888', fontSize: 13, marginTop: 4 },
   avatarRing: {
     width: 64,
@@ -232,9 +245,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  menuBody:  { flex: 1 },
+  menuBody: { flex: 1 },
   menuTitle: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  menuSub:   { color: '#888', fontSize: 12, marginTop: 3 },
+  menuSub: { color: '#888', fontSize: 12, marginTop: 3 },
 
   footer: {
     paddingHorizontal: 20,

@@ -10,7 +10,6 @@ import {
   TextInput,
   TouchableOpacity, TouchableWithoutFeedback, View
 } from "react-native";
-import * as Linking from "expo-linking";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
@@ -41,13 +40,7 @@ const handleLogin = async () => {
       return;
     }
 
-    await Linking.openURL(
-  `expensetracker-helper://auth?access=${encodeURIComponent(
-    data.accessToken
-  )}&refresh=${encodeURIComponent(
-    data.refreshToken
-  )}`
-);
+    await login(data.accessToken, data.user, data.refreshToken);
   } catch (err: any) {
     const status = err?.response?.status;
     const serverMessage =
@@ -119,7 +112,7 @@ const handleLogin = async () => {
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-            <TouchableOpacity>
+            <TouchableOpacity onPress={ () => router.push("/(auth)/forgot-password")}>
               <Text style={styles.forgotText}>Forget password?</Text>
             </TouchableOpacity>
 

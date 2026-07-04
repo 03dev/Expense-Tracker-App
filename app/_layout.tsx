@@ -4,20 +4,16 @@ import { NavigationBarBehavior } from "expo-navigation-bar";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { AppState, Platform } from "react-native";
-import { SafeAreaProvider } from "react-native-safe-area-context"; // ✅ Added
-
-// app/_layout.tsx
-
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useAuth } from "@/hooks/AuthContext";
-// ... other imports
 
 function RootLayoutNav() {
-  const { isAuthenticated, isLoading } = useAuth(); // Use the global state!
+  const { isAuthenticated, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
   const appState = useRef(AppState.currentState);
 
-  // 1. Navigation Bar Management (Keep this here)
+  // 1. Navigation Bar Management
   useEffect(() => {
     const hideNavBar = async () => {
       if (Platform.OS === "android") {
@@ -35,12 +31,10 @@ function RootLayoutNav() {
     return () => subscription.remove();
   }, []);
 
-  // 2. Routing Logic - NOW DRIVEN BY CONTEXT
+  // 2. Routing Logic
   useEffect(() => {
-    if (isLoading) return; // Wait until AuthContext finished checking SecureStore
-
+    if (isLoading) return;
     const inAuthGroup = segments[0] === "(auth)";
-
     if (!isAuthenticated && !inAuthGroup) {
       router.replace("/(auth)/login");
     } else if (isAuthenticated && inAuthGroup) {
@@ -48,12 +42,10 @@ function RootLayoutNav() {
     }
   }, [isAuthenticated, isLoading, segments]);
 
-  if (isLoading) return null; // Show nothing or a splash screen while checking tokens
-
+  if (isLoading) return null;
   return <Stack screenOptions={{ headerShown: false }} />;
 }
 
-// THE WRAPPER
 export default function RootLayout() {
   return (
     <SafeAreaProvider>

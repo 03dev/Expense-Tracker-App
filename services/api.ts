@@ -1,10 +1,13 @@
-import axios from 'axios';
-import * as SecureStore from 'expo-secure-store';
-import { notifySessionExpired } from './authSession';
+import axios from "axios";
+import * as SecureStore from "expo-secure-store";
+import { notifySessionExpired } from "./authSession";
+import { NativeModules } from "react-native";
 
-const BASE_URL = __DEV__ 
-  ? 'http://10.0.2.2:3000'
-  : 'https://expense-tracker-backend-production-4041.up.railway.app';
+const { TokenStorage } = NativeModules;
+
+const BASE_URL = __DEV__
+  ? "http://10.0.2.2:3000"
+  : "https://expense-tracker-backend-production-4041.up.railway.app";
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -13,21 +16,24 @@ const api = axios.create({
     // Prevents Android's HTTP cache from serving stale 304 responses.
     // This is a transport-level header — the backend never receives it as a
     // query param, so it cannot cause 400 validation errors.
-    'Cache-Control': 'no-cache',
-    'Pragma': 'no-cache',
+    "Cache-Control": "no-cache",
+    Pragma: "no-cache",
   },
 });
 
 // 1. Request Interceptor: Attach Access Token
 api.interceptors.request.use(async (config) => {
-  if (config.url?.includes('/auth/login') || config.url?.includes('/auth/signup')) {
+  if (
+    config.url?.includes("/auth/login") ||
+    config.url?.includes("/auth/signup")
+  ) {
     // Reset session state so a fresh login works after expiry
     isRefreshing = false;
     sessionExpired = false;
     return config;
   }
 
-  const token = await SecureStore.getItemAsync('accessToken');
+  const token = await SecureStore.getItemAsync("accessToken");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -35,7 +41,6 @@ api.interceptors.request.use(async (config) => {
 });
 
 // 2. Response Interceptor: Handle Token Refresh
-
 let isRefreshing = false;
 let sessionExpired = false;
 
@@ -45,7 +50,7 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // Refresh endpoint itself failed — propagate without retry
-    if (originalRequest.url?.includes('/auth/refresh')) {
+    if (originalRequest.url?.includes("/auth/refresh")) {
       return Promise.reject(error);
     }
 
@@ -65,16 +70,29 @@ api.interceptors.response.use(
         isRefreshing = true;
 
         try {
-          const res = await axios.post(`${BASE_URL}/auth/refresh`, {}, {
-            withCredentials: true,
-          });
+          const res = await axios.post(
+            `${BASE_URL}/auth/refresh`,
+            {},
+            {
+              withCredentials: true,
+            },
+          );
 
-          const { accessToken } = res.data;
+          const { accessToken, refreshToken } = res.data;
 
           if (accessToken) {
-            await SecureStore.setItemAsync('accessToken', accessToken);
-            originalRequest.headers['Authorization'] = `Bearer ${accessToken}`;
+            await SecureStore.setItemAsync("accessToken", accessToken);
+
+            if (refreshToken) {
+              await SecureStore.setItemAsync("refreshToken", refreshToken);
+
+              await TokenStorage.saveTokens(accessToken, refreshToken);
+            }
+
+            originalRequest.headers["Authorization"] = `Bearer ${accessToken}`;
+
             isRefreshing = false;
+
             return api(originalRequest);
           }
         } catch (refreshError) {
@@ -86,7 +104,7 @@ api.interceptors.response.use(
     }
 
     return Promise.reject(error);
-  }
+  },
 );
 
 export default api;

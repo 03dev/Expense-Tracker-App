@@ -5,9 +5,11 @@ import { BudgetQuery, fetchBudgets } from "../services/BudgetService";
 import { useBudgetStore } from "../store/useBudgetStore";
 
 export function useBudget(query?: BudgetQuery) {
-  const { budgets, hydrated, setBudgets } = useBudgetStore();
+  const budgets = useBudgetStore((state) => state.budgets);
+  const hydrated = useBudgetStore((state) => state.hydrated);
+  const setBudgets = useBudgetStore((state) => state.setBudgets);
   const [loading, setLoading] = useState(false);
-  const [error,   setError  ] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Only fetches when the store hasn't been populated yet.
   // `hydrated` is the dependency — effect re-runs only when it flips false→true.

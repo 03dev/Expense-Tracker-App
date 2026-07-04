@@ -1,4 +1,6 @@
 import { COLORS, scale } from "@/constants/Theme";
+import { useCategories } from "@/hooks/useCategories";
+import { usePaymentMethods } from "@/hooks/usePaymentMethods";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
@@ -15,7 +17,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useCategories } from "@/hooks/useCategories";
 import { createTransaction, ReceiptAttachment } from "../../services/TransactionService";
 import { AddCategoryModal } from "./AddCategoryModal";
 import { styles } from "./AddTransaction.styles";
@@ -98,6 +99,9 @@ export function AddTransactionModal({
   const [receipt, setReceipt] = useState<ReceiptAttachment | null>(null);
   const [isRecurring, setIsRecurring] = useState(false);
   const [tags, setTags] = useState("");
+  const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
+  const [paymentMethodOpen, setPaymentMethodOpen] = useState(false);
+  const { paymentMethods } = usePaymentMethods();
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +125,8 @@ export function AddTransactionModal({
     setIsRecurring(false);
     setTags("");
     setError(null);
+    setPaymentMethodId(null);
+    setPaymentMethodOpen(false);
   };
 
   const handleClose = () => {
@@ -255,6 +261,7 @@ export function AddTransactionModal({
             .filter(Boolean),
         }),
         ...(receipt && { receipt }),
+        ...(paymentMethodId && { paymentMethodId }),
       };
 
       await createTransaction(payload);
@@ -436,6 +443,78 @@ export function AddTransactionModal({
                     </ScrollView>
                   )}
                   {catError ? <Text style={styles.errorText}>{catError}</Text> : null}
+                </View>
+              )}
+
+              {/* ── Payment Method ── */}
+              <Text style={styles.inputLabel}>Payment Method</Text>
+              <TouchableOpacity
+                style={styles.dropdownTrigger}
+                onPress={() => setPaymentMethodOpen((o) => !o)}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.dropdownTriggerText,
+                    !paymentMethodId && { color: COLORS.textGrey },
+                  ]}
+                >
+                  {paymentMethodId
+                    ? paymentMethods.find((p) => p.id === paymentMethodId)?.name ?? "Select payment method"
+                    : "Select payment method"}
+                </Text>
+                <Ionicons
+                  name={paymentMethodOpen ? "chevron-up" : "chevron-down"}
+                  size={scale(18)}
+                  color={COLORS.textGrey}
+                />
+              </TouchableOpacity>
+
+              {paymentMethodOpen && (
+                <View style={styles.dropdownPanel}>
+                  <ScrollView
+                    style={{ maxHeight: scale(200) }}
+                    nestedScrollEnabled
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    {paymentMethods.length === 0 ? (
+                      <Text style={styles.dropdownEmpty}>No payment methods found.</Text>
+                    ) : (
+                      paymentMethods.map((pm) => (
+                        <TouchableOpacity
+                          key={pm.id}
+                          style={[
+                            styles.dropdownItem,
+                            paymentMethodId === pm.id && styles.dropdownItemActive,
+                          ]}
+                          onPress={() => {
+                            setPaymentMethodId(pm.id);
+                            setPaymentMethodOpen(false);
+                          }}
+                        >
+                          <View style={{ flexDirection: "row", alignItems: "center", gap: scale(8) }}>
+                            <Text
+                              style={[
+                                styles.dropdownItemText,
+                                paymentMethodId === pm.id && styles.dropdownItemTextActive,
+                              ]}
+                            >
+                              {pm.name}
+                            </Text>
+                            {pm.isDefault && (
+                              <View style={{ backgroundColor: COLORS.orange, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+                                <Text style={{ color: "#fff", fontSize: scale(10), fontWeight: "700" }}>Default</Text>
+                              </View>
+                            )}
+                          </View>
+                          {paymentMethodId === pm.id && (
+                            <Ionicons name="checkmark" size={scale(18)} color={COLORS.orange} />
+                          )}
+                        </TouchableOpacity>
+                      ))
+                    )}
+                  </ScrollView>
                 </View>
               )}
 

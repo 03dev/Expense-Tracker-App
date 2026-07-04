@@ -28,6 +28,12 @@ export interface UpdateBudgetPayload {
   icon?:       string;
 }
 
+export interface BudgetHistoryMonth {
+  month: number;
+  year: number;
+}
+
+
 // ─── GET /budgets ─────────────────────────────────────────────────────────────
 export const fetchBudgets = async (query?: BudgetQuery): Promise<Budget[]> => {
   const now = new Date();
@@ -66,4 +72,10 @@ export const updateBudget = async (
 // ─── DELETE /budgets/:id ──────────────────────────────────────────────────────
 export const deleteBudget = async (id: string): Promise<void> => {
   await api.delete(`/budgets/${id}`);
+};
+
+// --- GET /history -------------------------------------------------------------
+export const fetchBudgetHistory = async (): Promise<BudgetHistoryMonth[]> => {
+  const res = await api.get("/budgets/history");
+  return res.data?.data ?? [];
 };

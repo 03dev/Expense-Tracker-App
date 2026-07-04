@@ -126,3 +126,17 @@ export interface PaginatedResponse<T> {
   limit:      number;
   totalPages: number;
 }
+
+export interface PaymentMethod {
+  id: string;
+  name: string;
+  type: "BANK" | "CASH" | "UPI" | "CREDIT_CARD" | "DEBIT_CARD" | "WALLET";
+  lastFourDigits?: string | null;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export interface BudgetHistoryMonth {
+  month: number;
+  year: number;
+}

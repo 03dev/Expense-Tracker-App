@@ -1,3 +1,4 @@
+import { useCategoryStore } from "@/store/useCategoryStore";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
@@ -47,6 +48,7 @@ export function AddCategoryModal({
     setError(null);
     try {
       await createCategory({ name: name.trim(), icon: selectedIcon });
+      useCategoryStore.getState().clearAll();
       reset();
       onSuccess();
     } catch {
