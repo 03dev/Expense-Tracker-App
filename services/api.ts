@@ -86,7 +86,9 @@ api.interceptors.response.use(
             if (refreshToken) {
               await SecureStore.setItemAsync("refreshToken", refreshToken);
 
-              await TokenStorage.saveTokens(accessToken, refreshToken);
+              if(TokenStorage) {
+                await TokenStorage.saveTokens(accessToken, refreshToken);
+              }
             }
 
             originalRequest.headers["Authorization"] = `Bearer ${accessToken}`;
@@ -96,6 +98,7 @@ api.interceptors.response.use(
             return api(originalRequest);
           }
         } catch (refreshError) {
+          console.log(`refreshError : ${refreshError}`)
           isRefreshing = false;
           sessionExpired = true;
           notifySessionExpired();
