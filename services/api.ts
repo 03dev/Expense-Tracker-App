@@ -5,9 +5,13 @@ import { NativeModules } from "react-native";
 
 const { TokenStorage } = NativeModules;
 
-const BASE_URL = __DEV__
-  ? "http://10.0.2.2:3000"
-  : "https://expense-tracker-backend-production-4041.up.railway.app";
+const BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL ??
+  (__DEV__
+    ? "http://10.0.2.2:3000"
+    : "https://expense-tracker-backend-production-4041.up.railway.app");
+
+console.log("API BASE URL : ", BASE_URL)
 
 const api = axios.create({
   baseURL: BASE_URL,
