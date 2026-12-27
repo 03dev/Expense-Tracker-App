@@ -22,6 +22,7 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.Expensetrackerapp",
+      "permissions": ["android.permission.READ_SMS"],
       "softwareKeyboardLayoutMode": "pan"
     },
     "web": {

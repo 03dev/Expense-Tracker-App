@@ -57,6 +57,16 @@ export interface UpdateTransactionPayload {
   tags?:        string[];
 }
 
+export interface CaptureResult {
+  captured?: boolean;   // false only when the message wasn't a bank transaction
+  duplicate?: boolean;
+  message: string;
+  data?: Transaction;   // missing when captured is false
+}
+export interface captureTransactionPayload {
+  message: string;
+}
+
 const toNumber = (value: unknown): number => {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   const parsed = Number(value);
@@ -154,3 +164,9 @@ export const deleteTransaction = async (id: string): Promise<void> => {
 export const deleteReceipt = async (id: string): Promise<void> => {
   await api.delete(`/transactions/${id}/receipt`);
 };
+
+// ─── CAPTURE /transactions/capture ────────────────────────────────────────
+export const captureTransaction = async (payload: captureTransactionPayload): Promise<CaptureResult> => {
+  const res = await api.post("/transactions/capture", { message: payload.message });
+  return (res.data);
+}
