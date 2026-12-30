@@ -2,6 +2,7 @@ import { Button, PermissionsAndroid, Text, View } from "react-native";
 import SmsAndroid from "react-native-get-sms-android";
 import { looksLikeBankMessage } from "../services/smsFilter";
 import { captureTransaction, CaptureResult } from "@/services/TransactionService";
+import { syncBankSms } from "@/services/smsSync";
 type Sms = {
     "_id": number,
     "thread_id": number,
@@ -38,58 +39,61 @@ type Sms = {
 
 export default function SmsTestScreen() {
     const readSms = async () => {
-        // 1. Ask for permission with PermissionsAndroid.request(...)
-        const granted = await PermissionsAndroid.request(
-            PermissionsAndroid.PERMISSIONS.READ_SMS,
-            {
-                title: "SMS Permission",
-                message: "Expense Tracker needs access to SMS to detect bank transactions.",
-                buttonPositive: "Allow",
-                buttonNegative: "Deny",
-            }
-        );
+    //     // 1. Ask for permission with PermissionsAndroid.request(...)
+    //     const granted = await PermissionsAndroid.request(
+    //         PermissionsAndroid.PERMISSIONS.READ_SMS,
+    //         {
+    //             title: "SMS Permission",
+    //             message: "Expense Tracker needs access to SMS to detect bank transactions.",
+    //             buttonPositive: "Allow",
+    //             buttonNegative: "Deny",
+    //         }
+    //     );
 
-        // 2. If it wasn't granted, console.log a message and return
-        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
-            console.log("SMS permission denied");
-            return;
-        }
+    //     // 2. If it wasn't granted, console.log a message and return
+    //     if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+    //         console.log("SMS permission denied");
+    //         return;
+    //     }
 
-        console.log("SMS permission granted");
-        // 3. Make the filter (const), then call SmsAndroid.list(...)
-        const filter = {
-            box: 'inbox',
-            maxCount: 20
+    //     console.log("SMS permission granted");
+    //     // 3. Make the filter (const), then call SmsAndroid.list(...)
+    //     const filter = {
+    //         box: 'inbox',
+    //         maxCount: 20
 
-        };
-        SmsAndroid.list(
-            JSON.stringify(filter),
-            (fail: string) => {
-                console.log("Failed with the error: ", fail)
-            },
-            // 4. In the success callback: JSON.parse the list and console.log each message
-            async (count: number, smsList: string) => {
-                console.log('Count: ', count);
-                // console.log('List: ', smsList);
-                const arr: Sms[] = JSON.parse(smsList);
+    //     };
+    //     SmsAndroid.list(
+    //         JSON.stringify(filter),
+    //         (fail: string) => {
+    //             console.log("Failed with the error: ", fail)
+    //         },
+    //         // 4. In the success callback: JSON.parse the list and console.log each message
+    //         async (count: number, smsList: string) => {
+    //             console.log('Count: ', count);
+    //             // console.log('List: ', smsList);
+    //             const arr: Sms[] = JSON.parse(smsList);
 
-                const bankMessages = arr.filter((sms) => looksLikeBankMessage(sms.body));
-                console.log("Total:", arr.length, "| Bank-like:", bankMessages.length);
-                const results: (CaptureResult | null)[] = [];
+    //             const bankMessages = arr.filter((sms) => looksLikeBankMessage(sms.body));
+    //             console.log("Total:", arr.length, "| Bank-like:", bankMessages.length);
+    //             const results: (CaptureResult | null)[] = [];
 
-                for (const sms of bankMessages) {
-                    try {
-                        const result = await captureTransaction({ message: sms.body });
-                        results.push(result);
-                    } catch (error) {
-                        console.log("Capture Transaction Error:", error);
-                        results.push(null);
-                    }
-                }
+    //             for (const sms of bankMessages) {
+    //                 try {
+    //                     const result = await captureTransaction({ message: sms.body });
+    //                     results.push(result);
+    //                 } catch (error) {
+    //                     console.log("Capture Transaction Error:", error);
+    //                     results.push(null);
+    //                 }
+    //             }
 
-                console.log(results);
-            }
-        )
+    //             // console.log(results);
+    //         }
+    //     )
+        const results = await syncBankSms();
+        console.log(results);
+
     };
 
     return (

@@ -6,9 +6,11 @@ import { useEffect, useRef } from "react";
 import { AppState, Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useAuth } from "@/hooks/AuthContext";
+import { useSmsSync } from "@/hooks/useSmsSync";
 
 function RootLayoutNav() {
   const { isAuthenticated, isLoading } = useAuth();
+  useSmsSync();
   const segments = useSegments();
   const router = useRouter();
   const appState = useRef(AppState.currentState);
@@ -41,6 +43,8 @@ function RootLayoutNav() {
       router.replace("/(tabs)");
     }
   }, [isAuthenticated, isLoading, segments]);
+
+
 
   if (isLoading) return null;
   return <Stack screenOptions={{ headerShown: false }} />;

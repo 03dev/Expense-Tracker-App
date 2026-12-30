@@ -42,6 +42,10 @@ export default function DashboardScreen() {
     router.push("/notifications");
   };
 
+  const handleSmsTest = () => {
+    router.push("/sms-test" as any)
+  };
+
   // ── Loading state ──────────────────────────────────────────────────────────
   if (loading) {
     return (
@@ -143,7 +147,18 @@ export default function DashboardScreen() {
             <View style={styles.pillLight}>
               <Text style={styles.pillLightText}>{getCurrentYear()}</Text>
             </View>
+            
           </View>
+          {/* Test for sms  */}
+          <TouchableOpacity
+            onPress={handleSmsTest}
+            style={{ marginTop: 16, padding: 12, backgroundColor: "#222", borderRadius: 10 }}
+          >
+            <Text style={{ color: "#FFF", textAlign: "center" }}>
+              Open SMS Test
+            </Text>
+          </TouchableOpacity>
+
         </View>
 
         {/* ── 2 · Expense Card ── */}
