@@ -1,11 +1,10 @@
-import { AuthProvider } from "@/hooks/AuthContext";
+import { AuthProvider, useAuth } from "@/hooks/AuthContext";
 import * as NavigationBar from "expo-navigation-bar";
 import { NavigationBarBehavior } from "expo-navigation-bar";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { AppState, Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { useAuth } from "@/hooks/AuthContext";
 import { useSmsSync } from "@/hooks/useSmsSync";
 
 function RootLayoutNav() {

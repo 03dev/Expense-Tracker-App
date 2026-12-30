@@ -3,6 +3,7 @@ import SmsAndroid from "react-native-get-sms-android";
 import { looksLikeBankMessage } from "./smsFilter";
 import { captureTransaction, CaptureResult } from "./TransactionService";
 import { getLastSmsSync, saveLastSmsSync } from "./smsSyncStorage";
+import { isAxiosError } from "axios";
 
 type Sms = {
     _id: number;
@@ -57,7 +58,7 @@ function readInbox(minDate: number, maxCount: number): Promise<Sms[]> {
     );
   });
 };
-
+// still need improvement as what if the error is 404, 408, etc
 export async function syncBankSms(userId: string): Promise<CaptureResult[]> {
   // Another sync is already running, so don't start a second one
   if (isSyncing) return [];
@@ -79,11 +80,21 @@ export async function syncBankSms(userId: string): Promise<CaptureResult[]> {
       try {
         results.push(await captureTransaction({ message: sms.body }));
       } catch (error) {
+        const status = isAxiosError(error) ? error.response?.status : undefined;
+
+        // Permanent client errors: skip this message.
+        const isPermanentError = status !== undefined && status >= 400 && status < 500 && status !== 401 && status !== 429;
+
+        if (isPermanentError) {
+          console.log(`Skipping permanently rejected SMS. HTTP ${status}`);
+          continue;
+        }
+
+        // Network errors, timeouts, 401, 429 and 5xx:
+        // Keep the checkpoint unmoved so these can retried
         allSuccessful = false;
-        console.log(
-          "SMS capture failed:",
-          error instanceof Error ? error.message : "unknown error",
-        );
+
+        console.log("SMS capture failed: ", error instanceof Error ? error.message : "unknown error",);
       }
     }
 

@@ -15,7 +15,6 @@ export function useSmsSync() {
     if (Platform.OS !== "android" || !isAuthenticated || !userId) return;
 
     const run = async () => {
-        console.log("SMS sync run");
       try {
         // Ask for the permission only the very first time
         if (!(await hasAskedPermission(userId))) {
@@ -24,7 +23,7 @@ export function useSmsSync() {
           await markSmsPermissionAsked(userId);
           await requestSmsPermission();
         }
-        await syncBankSms(userId);
+        syncBankSms(userId);
       } catch (error) {
         console.log(
           "SMS sync failed:",
